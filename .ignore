@@ -1,0 +1,8 @@
+# Search visibility for ripgrep and the tools built on it: fd, VS Code's search and Quick Open, and the file
+# pickers and grep tools of OpenCode, Claude Code and friends. `.ignore` takes precedence over `.gitignore`.
+#
+# .gitignore keeps records/ (the records branch, mounted as a worktree) and wt/ (url: repos' worktrees) out of
+# this branch on purpose, but agents and pickers must still see them. Inside them, their own .gitignore files
+# still hide dependency folders and build output.
+!/records/
+!/wt/

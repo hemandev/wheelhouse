@@ -1,0 +1,50 @@
+# Which files are the wheelhouse kernel. Read by `wh ops new` and `wh ops upgrade`.
+# managed: the template owns them. blocked: managed except named blocks. seeded: written once, then yours.
+# Patterns are relative to the template root. `{mode}` in a seed path is solo or team.
+
+name: wheelhouse
+version: 0.11.1
+
+managed:
+  - .ignore
+  - CHANGELOG.md
+  - CLAUDE.md
+  - src/**
+  - ui/**
+  - site/**
+  - policy/kernel.yaml
+  - .opencode/plugins/wheelhouse/**
+  - .githooks/**
+  - docs/reference/**
+  - .agents/skills/init/**
+  - .agents/skills/setup/**
+  - .agents/skills/investigate/**
+  - .agents/skills/workstream/**
+  - .agents/skills/improve/**
+  - .agents/skills/upgrade/**
+  - .agents/skills/wheelhouse/**
+  - .agents/skills/report/**
+  - .agents/skills/recipe/**
+
+blocked:
+  - AGENTS.md
+  # JSON: the kernel owns the keys its copy has (hooks); permissions, plugins, sandbox and the rest are yours.
+  - .claude/settings.json
+  - .codex/hooks.json
+
+seeded:
+  MANUAL.md: seed/MANUAL.{mode}.md
+  config.yaml: seed/config.yaml
+  config.local.example.yaml: seed/config.local.example.yaml
+  repos.yaml: seed/repos.yaml
+  skills.yaml: seed/skills.yaml
+  policy/local.yaml: seed/policy-local.yaml
+  policy/tests.yaml: seed/policy-tests.yaml
+  .gitignore: seed/gitignore
+  .zed/settings.json: seed/zed-settings.json
+
+exclude:
+  - "**/node_modules/**"
+  - ui/test/**
+  - site/test/**
+  - "**/.DS_Store"

@@ -1,0 +1,6 @@
+[test]
+root = "test"
+
+[fmt]
+printWidth = 110
+semi = false

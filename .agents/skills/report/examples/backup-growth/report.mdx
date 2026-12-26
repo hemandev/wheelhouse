@@ -1,0 +1,109 @@
+---
+title: The backup disk fills up in early 2028
+status: open
+date: 2026-11-14
+author: Sam Rivera
+summary: Weekly snapshots grow by a steady 23 GB a week, almost all photos and VM images. Nothing is urgent; one cheap change buys a year.
+share: false
+form: census
+---
+
+import { Chart, Callout, Table, fmt } from "@wheelhouse/report"
+
+At the current rate the backup disk fills in **{data.weeksLeft} weeks, around {fmt.date(data.fullMonth + "-01", { month: "long", year: "numeric" })}**. It holds {fmt.num(data.totalNow)} GB of its {fmt.num(data.usable)} GB today ({fmt.pct(data.usedPct)}), and grows by {data.perWeek} GB a week. {fmt.pct(data.top2Share)} of that growth is photos and VM images, so that is where a fix would go; the rest barely moves.
+
+<Callout tone="tip" title="What I would do">
+  Stop snapshotting VM *templates*: they change rarely, and one copied template accounts for the only jump in
+  the data. If VM images stopped growing, the disk would last until{" "}
+  {fmt.date(data.fullMonthWithoutVm + "-01", { month: "long", year: "numeric" })}, photos and all. No new disk
+  is needed yet.
+</Callout>
+
+## Where the growth comes from
+
+<Chart
+  caption={
+    <>
+      <strong>Photos and VM images make up almost all of the growth;</strong> documents and music are flat.
+      Size of each dataset in the weekly snapshot, {fmt.date(data.first)} to {fmt.date(data.last)}.
+    </>
+  }
+  options={(Plot) => ({
+    height: 300,
+    marginLeft: 48,
+    y: { label: "GB", grid: true },
+    x: { label: null },
+    color: { legend: true, domain: ["photos", "vm-images", "documents", "music"] },
+    marks: [
+      Plot.areaY(data.long, {
+        x: "date",
+        y: "gb",
+        fill: "dataset",
+        order: ["photos", "vm-images", "documents", "music"],
+        fillOpacity: 0.85,
+      }),
+      Plot.ruleY([0]),
+    ],
+  })}
+/>
+
+Per dataset, as a straight-line fit over the {data.weeks} weeks:
+
+<Table
+  rows={data.growth}
+  columns={[
+    { key: "dataset", label: "Dataset" },
+    { key: "now", label: "Size now", format: (v) => `${fmt.num(v)} GB` },
+    { key: "perWeek", label: "Per week", format: (v) => `${fmt.signed(v, 1)} GB` },
+    { key: "share", label: "Share of growth", format: (v) => fmt.pct(v) },
+  ]}
+/>
+
+VM images grew by {data.jump.gb} GB in the week of {fmt.date(data.jump.week)}, when a template VM was copied
+before an upgrade and kept. Without that week they grow a little slower than photos.
+
+## When the disk fills
+
+<Chart
+  caption={
+    <>
+      <strong>
+        At {data.perWeek} GB a week the disk is full around{" "}
+        {fmt.date(data.fullMonth + "-01", { month: "long", year: "numeric" })}.
+      </strong>{" "}
+      Total snapshot size each week, and the straight-line projection to the disk's usable size.
+    </>
+  }
+  options={(Plot) => ({
+    height: 260,
+    marginLeft: 48,
+    y: { label: "GB", grid: true, domain: [0, data.usable * 1.05] },
+    x: { label: null },
+    marks: [
+      Plot.ruleY([data.usable], { stroke: "#d94a5f", strokeDasharray: "4 3" }),
+      Plot.text([{ date: data.projection[0].date, gb: data.usable }], {
+        x: "date",
+        y: "gb",
+        text: () => `usable: ${fmt.num(data.usable)} GB`,
+        dy: -8,
+        textAnchor: "start",
+        fill: "currentColor",
+      }),
+      Plot.lineY(data.projection, { x: "date", y: "gb", strokeDasharray: "5 4", stroke: "#8a91bc" }),
+      Plot.lineY(data.actual, { x: "date", y: "gb", strokeWidth: 2.5, stroke: "#4c78d8" }),
+      Plot.ruleY([0]),
+    ],
+  })}
+/>
+
+A straight line is a fair guess here: the weekly totals stay close to it, with no sign of speeding up. Photo
+growth follows the season, though, so a summer of holidays would bring the date forward by a few weeks.
+
+## How this was measured
+
+- {data.weeks} weekly snapshots, {fmt.date(data.first)} to {fmt.date(data.last)}, from the backup tool's size
+  report ([evidence/backups.csv](evidence/backups.csv)).
+- Usable size and retention ({data.retention}) from [evidence/disk.json](evidence/disk.json).
+- Growth is a least-squares line per dataset; the date is when the total line meets the usable size.
+- Not measured: deduplication between snapshots changes from week to week, so the true usage could be a few
+  percent lower.

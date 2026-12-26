@@ -1,0 +1,40 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    # macOS only: the platform the team runs. Linux and Windows are not checked in CI.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: install
+        run: bun install --frozen-lockfile
+      - name: types
+        run: bun check --no-script
+      - name: format
+        run: bun fmt --check --no-script src tests scripts .opencode ui/src ui/test site/src site/test
+      - name: lint
+        run: bunx oxlint
+      - name: tests
+        run: bun test --timeout 30000
+      - name: ui
+        working-directory: ui
+        run: |
+          bun install --frozen-lockfile
+          bun check --no-script
+          bun test
+      - name: site and reports
+        working-directory: site
+        run: |
+          bun install --frozen-lockfile
+          bun check --no-script
+          bun test
+      - name: guard rails load
+        run: bun src/cli.ts policy list

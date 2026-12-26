@@ -1,0 +1,266 @@
+# Kernel guard rails. Managed by wheelhouse: change them upstream, or add and disable rules in
+# policy/local.yaml (locked rules cannot be disabled). Field reference: docs/reference/policy.md.
+# Regexes are JavaScript regular expressions, single-quoted so backslashes stay literal; a quote inside one is
+# written ''. `ignore_case: true` makes command, tool and path_regex case-insensitive.
+
+rules:
+  # --- git: what leaves the machine, and what cannot be undone ---------------------------------------
+  - id: no-force-push
+    decision: deny
+    locked: true
+    on: shell
+    command: '\bgit\b[^;&|\n]*\bpush\b[^;&|\n]*(?:\s--force(?:-with-lease|-if-includes)?\b|\s-[a-zA-Z]*f[a-zA-Z]*\b|\s\+[\w/.-]+|\s--mirror\b|\s--prune\b)'
+    reason: Force-pushing (or --mirror, --prune) rewrites or deletes shared history. Push normally; if it is rejected, pull --rebase and push again.
+
+  - id: no-remote-branch-delete
+    decision: deny
+    locked: true
+    on: shell
+    command: '\bgit\b[^;&|\n]*\bpush\b[^;&|\n]*(?:\s--delete\b|\s-d\b|\s:[\w/.-]+)'
+    reason: Deleting a remote branch is done by a person in the git host's UI, not from here.
+
+  - id: no-verify
+    decision: deny
+    locked: true
+    on: shell
+    command: '\bgit\b[^;&|\n]*\s--no-verify\b|\bgit\b[^;&|\n]*\bcommit\b[^;&|\n]*\s-[a-zA-Z]*n[a-zA-Z]*(?=\s|$)'
+    reason: Hooks check for secrets and broken files. Fix what the hook reports instead of skipping it.
+
+  - id: hooks-path
+    decision: deny
+    locked: true
+    on: shell
+    ignore_case: true
+    command: '\bgit\b[^;&|\n]*(?:\s-c\s+core\.hooksPath=|\bconfig\s+(?:--?[\w-]+\s+)*core\.hooksPath\s+\S|\bconfig\s+(?:--?[\w-]+\s+)*--unset(?:-all)?\s+core\.hooksPath\b)'
+    reason: The git hooks scan commits and pushes for secrets. wh doctor --fix sets core.hooksPath; leave it to that.
+
+  - id: records-raw-push
+    decision: deny
+    locked: true
+    on: shell
+    scope: records
+    command: '\bgit\b[^;&|\n]*\bpush\b'
+    reason: A plain push from records/ would publish private records too. Use `wh record push`, which publishes only shared ones.
+
+  - id: records-plain-pull
+    decision: deny
+    on: shell
+    scope: records
+    command: '\bgit\b[^;&|\n]*\bpull\b(?![^;&|\n]*\s--rebase\b)'
+    reason: A plain pull makes merge commits on the records branch. Use `wh record pull`, which rebases.
+
+  - id: ops-branch-switch
+    decision: ask
+    on: shell
+    scope: ops-root
+    command: '\bgit\b[^;&|\n]*\b(?:switch|checkout)\b(?![^;&|\n]*\s--(?:\s|$))(?!\s+\.(?:\s|$))'
+    reason: The kernel, skills and rules load from this checkout, so switching its branch changes them for every session here. Say which branch and why.
+
+  - id: git-push
+    decision: ask
+    on: shell
+    command: '\bgit\b[^;&|\n]*\bpush\b'
+    reason: A push leaves this machine. Say what is being pushed and where.
+
+  - id: repos-sync-named
+    decision: ask
+    on: shell
+    command: '(?:\bwh|\bcli\.ts)\s+repos\s+sync\s+(?!-)[\w.-]+'
+    check: uncloned-repo
+    reason: '{repo} is not cloned here yet, and a first clone can be large (size_hint in repos.yaml). Say which repo and how big it is. (A repo already cloned is only fetched, without asking.)'
+
+  - id: wt-push
+    decision: ask
+    on: shell
+    command: '(?:\bwh|\bcli\.ts)\s+wt\s+push\b'
+    reason: This pushes a worktree's branch to its remote. Say which branch and what it holds.
+
+  - id: discard-changes
+    decision: ask
+    locked: true
+    on: shell
+    command: '\bgit\b[^;&|\n]*\b(?:reset\s+[^;&|\n]*--hard|clean\b|checkout\s+(?:[^;&|\n]*\s)?--\s|checkout\s+\.(?:\s|$)|restore\b(?![^;&|\n]*--staged)|stash\b(?!\s+(?:list|show)\b))'
+    reason: This throws away uncommitted work, which may not be yours. Check git status and say exactly what would be lost.
+
+  - id: stage-all-in-path-repo
+    decision: deny
+    on: shell
+    scope: path-repo
+    command: '\bgit\b[^;&|\n]*\b(?:add\s+(?:[^;&|\n]*\s)?(?:-A|--all|-u|--update|\.)(?=\s|$)|commit\s+(?:[^;&|\n]*\s)?-[a-zA-Z]*a)'
+    reason: This repo holds other uncommitted work. Stage only the files this session changed, by name.
+
+  # --- the code host and the network -------------------------------------------------------------
+  - id: gh-merge
+    decision: deny
+    on: shell
+    command: '\bgh\b[^;&|\n]*\bpr\s+merge\b|\bgh\s+api\b[^;&|\n]*/pulls/\d+/merge\b|\bgh\s+api\s+graphql\b[\s\S]*\b(?:mergePullRequest|enablePullRequestAutoMerge)\b'
+    reason: Merging is a person's call, made in the code host. Say the pull request is ready and stop. (policy/personal.yaml can allow it for a repo of your own.)
+
+  - id: gh-approve
+    decision: deny
+    on: shell
+    command: '\bgh\b[^;&|\n]*\bpr\s+review\b[^;&|\n]*\s(?:--approve|-a|--request-changes|-r)\b|\bgh\s+api\b[^;&|\n]*/reviews\b[^;&|\n]*\bevent=(?:APPROVE|REQUEST_CHANGES)\b|\bgh\s+api\s+graphql\b[\s\S]*\bevent:\s*(?:APPROVE|REQUEST_CHANGES)\b'
+    reason: Approving or requesting changes is a person's judgment. Leave a comment review (gh pr review --comment) instead.
+
+  - id: gh-write
+    decision: ask
+    on: shell
+    command: '\bgh\s+(?:pr|issue|release|repo|workflow|run|secret|variable|label|gist|cache|project|ruleset|ssh-key|gpg-key|codespace)\s+(?:create|edit|close|reopen|comment|delete|merge|ready|review|lock|unlock|transfer|pin|unpin|develop|upload|set|enable|disable|run|rerun|cancel|fork|rename|archive|unarchive|sync|add|remove|update|copy|link|unlink|item-\w+|field-\w+|mark-template)\b'
+    reason: This writes to the code host. Show what it will say or change.
+
+  - id: gh-api-write
+    decision: ask
+    on: shell
+    command: '\bgh\s+api\b(?!\s+graphql\b)[^;&|\n]*(?:\s(?:-X|--method)[ =]?(?!GET\b)[A-Za-z]+|\s-[fF]\s|\s--(?:field|raw-field|input)\b)|\bgh\s+api\s+graphql\b[\s\S]*\bmutation\b'
+    reason: This API call writes to the code host. Show the method, the endpoint and what it sends.
+
+  - id: http-write
+    decision: ask
+    on: shell
+    command: '\b(?:curl|wget|xh)\b(?![^;&|\n]*\b(?:localhost|127\.0\.0\.1|0\.0\.0\.0)\b|[^;&|\n]*\[::1\])[^;&|\n]*(?:\s(?:-X|--request|--method)[ =]?(?:POST|PUT|PATCH|DELETE|post|put|patch|delete)\b|\s(?:-d|--data(?:-[a-z]+)?|--json|-F|--form|-T|--upload-file|--post-data|--post-file)(?=[\s=]|$))|\bhttps?\s+(?:POST|PUT|PATCH|DELETE)\b|\b(?:Invoke-RestMethod|Invoke-WebRequest|irm|iwr)\b[^;&|\n]*-Method\s+(?:[Pp]ost|[Pp]ut|[Pp]atch|[Dd]elete)\b'
+    reason: This sends data to a server. Say what it sends and where.
+
+  # --- deleting and system changes -------------------------------------------------------------------
+  - id: recursive-delete
+    decision: ask
+    on: shell
+    command: '(?:^|[;&|(]\s*|\s)rm\s+(?:[^;&|\n]*\s)?(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)\b'
+    reason: A recursive delete cannot be undone. Name what goes and why.
+
+  - id: recursive-delete-windows
+    decision: ask
+    on: shell
+    ignore_case: true
+    command: 'Remove-Item\b[^;&|\n]*-Recurse|\b(?:rd|rmdir)\s+/s\b|\bdel\s+/s\b'
+    reason: A recursive delete cannot be undone. Name what goes and why.
+
+  - id: sudo
+    decision: ask
+    on: shell
+    command: '(?:^|[;&|(\n]\s*)sudo\s'
+    reason: This runs as root. Say what it changes on the system.
+
+  - id: pipe-to-shell
+    decision: ask
+    on: shell
+    ignore_case: true
+    command: '\b(?:curl|wget|iwr|Invoke-WebRequest|irm|Invoke-RestMethod)\b[^;&\n]*\|\s*(?:sudo\s+)?(?:ba|z|)sh\b|\|\s*iex\b'
+    reason: Running a script straight from the network. Download it, show what it does, then run it.
+
+  - id: find-everywhere
+    decision: ask
+    on: shell
+    command: '(?:^|[;&|(\n]\s*)find\s+(?:~/?|\$HOME/?|/Users/?|/home/?|/)(?=\s|$)'
+    reason: Searching a whole home folder or disk is slow and reads private files. Search the repo's folder or its standing worktree.
+
+  - id: unattended-by-hand
+    decision: ask
+    when: interactive
+    on: shell
+    command: '\bWHEELHOUSE_UNATTENDED=(?!0\b)'
+    reason: Unattended mode turns every confirmation into a refusal; scheduled runs set it, not the agent. Say why this run needs it.
+
+  - id: sandbox-by-hand
+    decision: deny
+    locked: true
+    on: shell
+    command: '\bWHEELHOUSE_(?:SANDBOX|AUTHOR|RECORD_META|CLONE_URL)='
+    reason: Sandbox mode, the records author, extra record front matter and the clone proxy are set by a sandbox's image, never in a command (sandbox mode makes new records shared).
+
+  - id: container-destroy
+    decision: ask
+    on: shell
+    command: '\b(?:docker|podman)\b[^;&|\n]*\b(?:(?:system|volume|image|container|network|builder)\s+prune|volume\s+rm|rm\s+(?:[^;&|\n]*\s)?(?:-[a-z]*f|--force)|compose\b[^;&|\n]*\b(?:down|rm)\b)'
+    reason: This stops services or deletes container data. Say which services or volumes and whether data is lost.
+
+  # --- credentials -----------------------------------------------------------------------------------
+  - id: credential-files-read
+    decision: deny
+    locked: true
+    on: read
+    path_regex: '(?:/\.ssh/id_\w+(?!\.pub|\w)|/\.aws/credentials$|/\.netrc$|/\.git-credentials$|/gh/hosts\.yml$|/\.docker/config\.json$|/\.kube/config$|/\.vault-token$|/(?:\.local/state|AppData/Local)/wheelhouse/secrets\.yaml$|\.(?:pem|key|p12|pfx)$)'
+    reason: Credential files are never read by the agent. Use the tool that owns the credential.
+
+  - id: credential-files-shell
+    decision: ask
+    on: shell
+    command: '(?:\.ssh/id_\w+(?!\.pub|\w)|\.aws/credentials|\.netrc\b|\.git-credentials|gh/hosts\.yml|\.docker/config\.json|\.kube/config|\.vault-token\b|wheelhouse[/\\]secrets\.ya?ml\b)'
+    reason: This names a credential file. Using it (ssh -i) is fine; printing it is not.
+
+  - id: credential-files-write
+    decision: deny
+    locked: true
+    on: write
+    path_regex: '(?:/\.ssh/|/\.aws/credentials$|/\.netrc$|/\.git-credentials$|/gh/hosts\.yml$|/\.kube/config$|/\.vault-token$)'
+    reason: Credential files are changed by the person or the tool that owns them.
+
+  - id: env-file-read
+    decision: ask
+    on: read
+    path: [.env, .env.*, "*.env"]
+    reason: Env files often hold secrets. Read it only if needed, and never repeat a value.
+
+  # --- repos you steer -------------------------------------------------------------------------------
+  - id: protected-paths
+    decision: ask
+    locked: true
+    check: protected-paths
+    reason: This path is listed under protect in repos.yaml. Say what changes and why before touching it.
+
+  - id: kernel-file-edit
+    decision: ask
+    check: kernel-file
+    reason: This is a wheelhouse kernel file. A local edit is fine but makes upgrades merge it; prefer config, policy/local.yaml or your own skill.
+
+  - id: foreign-session
+    decision: ask
+    check: foreign-session
+    reason: This session file belongs to another person's session. Write in your own session file (wh record session); say why if you must change theirs.
+
+  - id: foreign-checkout
+    decision: ask
+    check: foreign-checkout
+    reason: This is a personal clone of a repo wheelhouse mirrors; it may be stale or hold someone's work in progress. Read the standing worktree instead, or say why this copy.
+
+  - id: standing-worktree-write
+    decision: ask
+    check: standing-worktree
+    reason: 'This is {repo}''s standing worktree, kept read-only and refreshed by wh sync. Make a worktree for changes: wh wt new {repo}/<slug> --branch <name>.'
+
+  # --- records: publishing is one way ----------------------------------------------------------------
+  - id: record-share
+    decision: ask
+    on: shell
+    command: '(?:\bwh|\bcli\.ts)\s+record\s+share\b'
+    reason: Sharing publishes this record for good; it cannot go private again. Say which record, and that it holds nothing private.
+
+  - id: frozen-baseline
+    decision: deny
+    on: write
+    path_regex: '/records/workstreams/[^/]+/baseline\.md$'
+    exists: true
+    reason: baseline.md is the Goal and Plan as agreed, frozen when session 02 started. Change plan.md and add a line under Changes instead.
+
+  - id: frozen-baseline-shell
+    decision: deny
+    on: shell
+    path_regex: '/records/workstreams/[^/]+/baseline\.md$'
+    exists: true
+    reason: baseline.md is the Goal and Plan as agreed, frozen when session 02 started. Change plan.md and add a line under Changes instead.
+
+  - id: share-flip
+    decision: ask
+    check: share-flip
+    reason: This makes a private record shared, which publishes it for good. Use wh record share, or say why.
+
+  # --- other tools -----------------------------------------------------------------------------------
+  - id: external-write
+    decision: ask
+    on: external
+    check: write-verb
+    reason: This tool changes something outside this machine. Show what will be written.
+
+  - id: code-mode-write
+    decision: ask
+    check: code-mode-write
+    reason: This Code Mode script calls a tool that changes something outside this machine. Show what will be written.

@@ -1,0 +1,41 @@
+/* This itinerary's own touches: day headings with a date, and a packing list that prints as tick boxes. */
+
+.wh-report-body h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.75rem;
+}
+
+.wh-report-body h2 .day-date {
+  color: var(--accent);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.packing .contains-task-list {
+  columns: 2 14rem;
+  column-gap: 2rem;
+}
+
+.packing .task-list-item {
+  break-inside: avoid;
+}
+
+.packing input:not(:disabled) {
+  cursor: pointer;
+}
+
+.packing input:checked + *,
+.packing .task-list-item:has(input:checked) {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+@media print {
+  .wh-timeline-item {
+    break-inside: avoid;
+  }
+}

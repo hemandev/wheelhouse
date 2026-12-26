@@ -1,0 +1,105 @@
+/* Design tokens: colours, type, spacing. Light by default; dark follows the system unless the reader chose,
+   and matches the terminal UI's palette (ui/src/theme.ts). */
+
+:root {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --font-serif: "Iowan Old Style", Charter, "Sitka Text", Cambria, Georgia, ui-serif, serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --measure: 70ch;
+  --page: 1160px;
+  --radius: 10px;
+  --radius-sm: 6px;
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.1875rem;
+  --step-2: 1.4375rem;
+  --step-3: 1.875rem;
+  --step-4: 2.5rem;
+
+  color-scheme: light;
+  --bg: #fbfbfd;
+  --surface: #f3f4f8;
+  --raised: #ffffff;
+  --border: #e3e5ee;
+  --border-strong: #c9cde0;
+  --text: #1f2335;
+  --title: #11131c;
+  --muted: #565c80;
+  --faint: #8d93b2;
+  --accent: #2b59c3;
+  --accent-soft: #e9effc;
+  --teal: #0b7365;
+  --teal-soft: #e2f4f1;
+  --green: #3b7520;
+  --green-soft: #ebf5e2;
+  --yellow: #8a5a06;
+  --yellow-soft: #fbf1de;
+  --red: #b8304a;
+  --red-soft: #fce9ed;
+  --purple: #6f42b4;
+  --purple-soft: #f2ebfb;
+  --selection: #d5e0fa;
+  --code-bg: #f0f1f6;
+  --shadow: 0 1px 2px rgb(17 19 28 / 4%), 0 6px 24px rgb(17 19 28 / 7%);
+  --overlay: rgb(17 19 28 / 35%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #16161e;
+    --surface: #1a1b26;
+    --raised: #1f2335;
+    --border: #292e42;
+    --border-strong: #3b4261;
+    --text: #c0caf5;
+    --title: #e4e8ff;
+    --muted: #8a91bc;
+    --faint: #545c7e;
+    --accent: #7aa2f7;
+    --accent-soft: rgb(122 162 247 / 13%);
+    --teal: #73daca;
+    --teal-soft: rgb(115 218 202 / 12%);
+    --green: #9ece6a;
+    --green-soft: rgb(158 206 106 / 12%);
+    --yellow: #e0af68;
+    --yellow-soft: rgb(224 175 104 / 12%);
+    --red: #f7768e;
+    --red-soft: rgb(247 118 142 / 12%);
+    --purple: #bb9af7;
+    --purple-soft: rgb(187 154 247 / 12%);
+    --selection: #2d3f76;
+    --code-bg: #1f2335;
+    --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 28px rgb(0 0 0 / 35%);
+    --overlay: rgb(0 0 0 / 55%);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #16161e;
+  --surface: #1a1b26;
+  --raised: #1f2335;
+  --border: #292e42;
+  --border-strong: #3b4261;
+  --text: #c0caf5;
+  --title: #e4e8ff;
+  --muted: #8a91bc;
+  --faint: #545c7e;
+  --accent: #7aa2f7;
+  --accent-soft: rgb(122 162 247 / 13%);
+  --teal: #73daca;
+  --teal-soft: rgb(115 218 202 / 12%);
+  --green: #9ece6a;
+  --green-soft: rgb(158 206 106 / 12%);
+  --yellow: #e0af68;
+  --yellow-soft: rgb(224 175 104 / 12%);
+  --red: #f7768e;
+  --red-soft: rgb(247 118 142 / 12%);
+  --purple: #bb9af7;
+  --purple-soft: rgb(187 154 247 / 12%);
+  --selection: #2d3f76;
+  --code-bg: #1f2335;
+  --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 28px rgb(0 0 0 / 35%);
+  --overlay: rgb(0 0 0 / 55%);
+}

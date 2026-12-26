@@ -1,0 +1,54 @@
+/* Styles for this report's own Options component. */
+
+.options th[scope="row"],
+.options thead th:first-child {
+  min-width: 15rem;
+  padding-left: 0.75rem;
+  padding-right: 1.5rem;
+  font-weight: 400;
+}
+
+.options-need {
+  text-align: center !important;
+  white-space: normal !important;
+}
+
+.options-name {
+  display: block;
+  color: var(--title);
+  font-weight: 600;
+}
+
+.options-note {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.options-fit {
+  font-size: 1.1rem;
+  text-align: center !important;
+  vertical-align: middle !important;
+}
+
+.options-yes {
+  color: var(--green);
+}
+
+.options-partly {
+  color: var(--yellow);
+}
+
+.options-no {
+  color: var(--faint);
+}
+
+.options-chosen th,
+.options-chosen td {
+  background: var(--accent-soft);
+}
+
+.options-chosen th {
+  box-shadow: inset 3px 0 0 var(--accent);
+}

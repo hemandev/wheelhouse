@@ -1,0 +1,20 @@
+# The repos this ops repo steers. The agent routes each request to one of them by its `about` line, then
+# follows that repo's own AGENTS.md and skills. Reference: docs/reference/repos.md.
+#
+#   path:     a folder on this machine, worked on in place. Never cleaned up by wheelhouse.
+#   url:      a git URL, mirrored and worked on in worktrees; `wh repos sync` clones them.
+#   about:    one or two lines: what it is and what requests belong there.
+#   protect:  paths inside it (gitignore-style) the agent asks before touching: data/, .env, secrets/
+#
+# Example:
+#
+# repos:
+#   dotfiles:
+#     path: ~/dotfiles
+#     about: Machine setup. Every installed tool is tracked here.
+#   homeserver:
+#     path: ~/homeserver
+#     about: Docker compose stacks and Home Assistant config for the home server.
+#     protect: [data/, .env, secrets/]
+
+repos: {}

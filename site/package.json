@@ -1,0 +1,23 @@
+{
+  "name": "wheelhouse-site",
+  "private": true,
+  "type": "module",
+  "description": "Static site of shared records, and self-contained reports. Called by wh site and wh report.",
+  "dependencies": {
+    "@mdx-js/mdx": "^3.1.1",
+    "@observablehq/plot": "^0.6.19",
+    "linkedom": "^0.18.15",
+    "mermaid": "^12.3.0",
+    "minisearch": "^7.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "rehype-raw": "^7.0.0",
+    "remark-gfm": "^4.0.1"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.4",
+    "@types/mdx": "^2.0.14",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0"
+  }
+}

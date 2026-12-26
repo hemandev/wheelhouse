@@ -1,0 +1,57 @@
+# Publishes a release when the trunk's (`main`) version has no tag yet: after `bun run release` pushes it.
+# It checks, tags v<version> (annotated) and creates the GitHub Release with that version's CHANGELOG.md section.
+# Every other push to the trunk finds the tag already there and does nothing.
+
+name: release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: macos-latest  # the platform CI checks (test.yml); Linux is not checked any more
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: version to release
+        id: version
+        run: |
+          version="$(bun scripts/release.ts version)"
+          if git rev-parse --quiet --verify "refs/tags/v$version" >/dev/null; then
+            echo "v$version is already tagged: nothing to release"
+          else
+            echo "release=$version" >> "$GITHUB_OUTPUT"
+            echo "releasing $version"
+          fi
+      - name: checks
+        if: steps.version.outputs.release != ''
+        run: |
+          bun install --frozen-lockfile
+          (cd ui && bun install --frozen-lockfile)
+          (cd site && bun install --frozen-lockfile)
+          bun run verify
+      - name: tag and publish
+        if: steps.version.outputs.release != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.release }}
+        run: |
+          bun scripts/release.ts notes "$VERSION" > "$RUNNER_TEMP/notes.md"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "v$VERSION" -m "wheelhouse $VERSION"
+          git push origin "v$VERSION"
+          gh release create "v$VERSION" --verify-tag --title "wheelhouse $VERSION" --notes-file "$RUNNER_TEMP/notes.md"

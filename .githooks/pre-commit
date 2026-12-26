@@ -1,0 +1,12 @@
+#!/bin/sh
+# wheelhouse: scan what this commit adds for credentials and never-mention terms (wh doctor --fix enables it).
+# The repo's own .git/hooks/pre-commit, if any, runs after it.
+root="$(cd "$(dirname "$0")/.." && pwd -P)"
+if command -v bun >/dev/null 2>&1; then
+  bun "$root/src/cli.ts" git-hook pre-commit "$@" || exit 1
+else
+  echo "wheelhouse pre-commit: bun is not installed, so this commit was not scanned" >&2
+fi
+own="$(git rev-parse --git-common-dir)/hooks/pre-commit"
+if [ -x "$own" ]; then exec "$own" "$@"; fi
+exit 0

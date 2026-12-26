@@ -1,0 +1,104 @@
+/* Print and "Save as PDF": light colours, no chrome, links spelled out, figures kept whole. */
+
+@page {
+  margin: 18mm 16mm;
+}
+
+@media print {
+  :root,
+  :root[data-theme="dark"] {
+    color-scheme: light;
+    --bg: #ffffff;
+    --surface: #f5f5f7;
+    --raised: #ffffff;
+    --border: #d9dbe3;
+    --border-strong: #b9bdcc;
+    --text: #1a1c26;
+    --title: #000000;
+    --muted: #4b5068;
+    --faint: #8d93b2;
+    --accent: #1f4aa8;
+    --accent-soft: #eef2fb;
+    --code-bg: #f4f5f8;
+  }
+
+  body {
+    font-size: 10.5pt;
+    line-height: 1.5;
+  }
+
+  .wh-only-dark {
+    display: none !important;
+  }
+
+  .wh-only-light {
+    display: flex !important;
+  }
+
+  .wh-chart-narrow {
+    display: none !important;
+  }
+
+  .wh-chart-wide {
+    display: block !important;
+  }
+
+  .site-header,
+  .site-footer,
+  .skip-link,
+  .palette,
+  .no-print,
+  .theme-toggle,
+  .anchor {
+    display: none !important;
+  }
+
+  .wh-standalone .wh-report,
+  .page {
+    max-width: none;
+    padding: 0;
+  }
+
+  .prose {
+    max-width: none;
+    font-size: 10.5pt;
+  }
+
+  .prose a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    color: var(--muted);
+    font-size: 0.85em;
+    overflow-wrap: anywhere;
+  }
+
+  .prose h1,
+  .prose h2,
+  .prose h3,
+  .prose h4 {
+    break-after: avoid;
+  }
+
+  .wh-figure,
+  .wh-callout,
+  .wh-timeline-item,
+  .wh-table tr,
+  .prose pre,
+  .prose blockquote {
+    break-inside: avoid;
+  }
+
+  .wh-wide,
+  .wh-full {
+    width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .wh-diagram-svg {
+    border-color: var(--border);
+  }
+
+  .wh-report-head h1 {
+    font-size: 24pt;
+  }
+}

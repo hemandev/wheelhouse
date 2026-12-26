@@ -1,0 +1,5 @@
+{
+  "device": "backup-hdd",
+  "usable_gb": 3600,
+  "retention": "13 weekly snapshots"
+}

@@ -1,0 +1,13 @@
+# Your guard rails, added to policy/kernel.yaml. Same fields: docs/reference/policy.md.
+# disable: kernel rule ids to switch off here; locked rules cannot be disabled.
+#
+# rules:
+#   - id: no-prod-compose
+#     decision: ask
+#     on: shell
+#     command: '\bdocker\s+compose\b.*\s-f\s+\S*prod'
+#     reason: This is the production stack. Say what changes.
+#
+# disable: [sudo]
+
+rules: []

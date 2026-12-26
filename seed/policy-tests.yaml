@@ -1,0 +1,15 @@
+# Cases for your guard rails: a call, and the decision the rules should give it. `wh policy test` runs them, and
+# doctor warns when one fails, so a rule you add in policy/local.yaml keeps doing what you meant after upgrades.
+# Fields: command (a shell call), or tool with path (read, write, edit), or code (a Code Mode script); cwd
+# (default: this ops repo); expect: allow | ask | deny; rule (optional): the rule id that should decide.
+# Reference: docs/reference/policy.md.
+
+cases:
+  - command: git push --force origin main
+    expect: deny
+    rule: no-force-push
+  - command: git status
+    expect: allow
+  # - command: docker compose -f prod.yml down
+  #   expect: ask
+  #   rule: no-prod-compose

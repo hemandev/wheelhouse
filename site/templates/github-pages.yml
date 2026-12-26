@@ -1,0 +1,77 @@
+# Publishes the wheelhouse site of shared records to GitHub Pages. Written by the site setup command.
+# It lives on the records branch because a push to records must trigger it, and GitHub runs the workflow file
+# from the branch that was pushed. The kernel and site code come from the default branch.
+name: wheelhouse site
+
+on:
+  push:
+    branches: [records]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: wheelhouse-site
+  cancel-in-progress: true
+
+jobs:
+  # What was scanned at autosave is scanned again on the server before anything is published: the kernel's
+  # patterns plus this repo's privacy.secret_patterns and never_mention, from the default branch's config.
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: kernel and config (default branch)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: records
+        uses: actions/checkout@v4
+        with:
+          ref: records
+          path: records
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: scan records for credentials and never-mention terms
+        run: bun src/cli.ts scan records/
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: kernel and site (default branch)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: records
+        uses: actions/checkout@v4
+        with:
+          ref: records
+          path: records
+          # The whole history: the site orders records active on the same day by their last commit.
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - id: pages
+        uses: actions/configure-pages@v5
+      - name: install site dependencies
+        working-directory: site
+        run: bun install --frozen-lockfile
+      - name: build
+        run: bun site/src/cli.ts build --root . --out _site --base "${{ steps.pages.outputs.base_path }}/"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: [build, scan]
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

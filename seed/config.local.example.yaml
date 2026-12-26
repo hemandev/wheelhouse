@@ -1,0 +1,24 @@
+# Your own settings, layered over config.yaml key by key. Copy this file to config.local.yaml
+# (gitignored; the loader refuses a group-writable copy) and keep the example committed as documentation.
+# Reference: docs/reference/config.md.
+#
+# The team can declare keys in config.yaml that this file cannot set (team_only), and keys that are yours
+# alone (local_only); doctor says when a line is ignored.
+
+me:
+  # Your handle on the code host; who owns the records you write.
+  handle: your-name
+
+# records:
+# autopush: false      # publish shared records yourself, with `wh record push`
+# signals:
+# sink: local          # keep improvement signals on this machine, never committed
+# privacy:
+# never_mention: [a-person, a-customer]
+# worktrees:
+# cleanup: suggest     # leave finished worktrees for you to remove, not wh sync
+# ops:
+# follow: my-feature   # the branch session start fast-forwards this checkout to (default: origin's default)
+# ui:
+# editor: zed          # what e in wh ui opens files in (beats $VISUAL/$EDITOR): nvim, code -n, ...
+# editor_mode: auto    # terminal | gui | auto (known GUI editors start detached)

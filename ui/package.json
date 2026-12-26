@@ -1,0 +1,13 @@
+{
+  "name": "wheelhouse-ui",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@opentui/core": "^0.8.4",
+    "@opentui/solid": "^0.8.4",
+    "solid-js": "^1.9"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.4"
+  }
+}

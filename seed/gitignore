@@ -1,0 +1,12 @@
+# records live on their own branch, mounted here (decision 0011); url: repos' worktrees
+/records/
+/wt/
+# machine state, never committed
+.cache/
+config.local.yaml
+repos.local.yaml
+policy/personal.yaml
+scratch/
+node_modules/
+.DS_Store
+Thumbs.db

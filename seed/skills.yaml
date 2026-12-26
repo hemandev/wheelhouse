@@ -1,0 +1,49 @@
+# Skills installed from elsewhere, into .agents/skills/<name>/. `wh skills sync` installs what skills.lock pins;
+# `wh skills update [name]` moves to the newest version of `ref`. Your own skills need no entry here: put them
+# in .agents/skills/ directly. Reference: docs/reference/skills.md.
+#
+#   from: git       url, path (the skill's folder in that repo), ref (branch, tag or commit), license (file)
+#   from: command   run (a command that prints a SKILL.md), requires (e.g. [bin:acme])
+#   optional: true  a missing requirement is a note, not a warning
+
+skills:
+  grilling:
+    from: git
+    url: https://github.com/mattpocock/skills
+    path: skills/productivity/grilling
+    ref: main
+    license: LICENSE
+  research:
+    from: git
+    url: https://github.com/mattpocock/skills
+    path: skills/engineering/research
+    ref: main
+    license: LICENSE
+  code-review:
+    from: git
+    url: https://github.com/mattpocock/skills
+    path: skills/engineering/code-review
+    ref: main
+    license: LICENSE
+  diagnosing-bugs:
+    from: git
+    url: https://github.com/mattpocock/skills
+    path: skills/engineering/diagnosing-bugs
+    ref: main
+    license: LICENSE
+  writing-for-agents:
+    from: git
+    url: https://github.com/mattpocock/skills
+    path: skills/productivity/writing-for-agents
+    ref: main
+    license: LICENSE
+  # Upstream retired it (folded into writing-for-agents) after this commit, the last one an agent can load on its
+  # own; pinned here so new skills still get its step-by-step build process.
+  write-a-skill:
+    from: git
+    url: https://github.com/mattpocock/skills
+    path: skills/productivity/write-a-skill
+    ref: 62f43a18177be6ec82da242e59ffbc490a4c22ea
+    license: LICENSE
+  # browse (your real, logged-in browser, for sites that only have a web UI) is not listed: since browse 0.4 its
+  # MCP server brings the skill. Install browse, then `browse install` pairs your browser and configures your agents.

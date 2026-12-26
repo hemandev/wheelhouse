@@ -1,0 +1,7 @@
+.cache/
+config.local.yaml
+scratch/
+node_modules/
+coverage/
+.DS_Store
+Thumbs.db

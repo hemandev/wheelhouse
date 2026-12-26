@@ -1,0 +1,18 @@
+// Zed indexes gitignored folders only on demand, so records/ (the records branch) and wt/ (url: repos'
+// worktrees) would never show up in the file finder, project search or Zed's agent. Force-include them and
+// exclude the heavy folders inside (exclusions win over inclusions). Dotenv files are excluded everywhere.
+// Seeded by wheelhouse: yours to change.
+{
+  "file_scan_inclusions": ["records/**", "wt/**"],
+  "file_scan_exclusions": [
+    "**/.git",
+    "**/.svn",
+    "**/.hg",
+    "**/.DS_Store",
+    "**/Thumbs.db",
+    "**/node_modules",
+    "**/.cache",
+    "**/.terraform",
+    "**/.env*"
+  ]
+}

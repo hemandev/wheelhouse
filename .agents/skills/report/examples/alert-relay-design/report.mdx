@@ -1,0 +1,142 @@
+---
+title: One alert relay for the home server
+status: open
+date: 2026-11-13
+author: Sam Rivera
+summary: A small service in front of ntfy that takes every job's alerts, drops repeats and holds the unimportant ones overnight.
+share: false
+form: design
+---
+
+import { Callout, Columns, Diagram } from "@wheelhouse/report"
+import Options from "./components/options.tsx"
+
+Put one small service, **relay**, between the jobs on the home server and the phone. Every job sends its alert
+to relay as a webhook; relay gives each one a priority, drops repeats, holds what can wait until morning, and
+pushes the rest through the ntfy server that already runs for the router. Email stops being an alert channel.
+
+<Callout tone="important" title="The decision I need">
+  Relay (about 300 lines, one container) or Alertmanager (no code, more configuration). I propose relay; the
+  comparison is [below](#options-considered). Everything else in this page holds either way.
+</Callout>
+
+## Context
+
+Five things on the server can raise an alert today, each its own way: cron mails the backup's raw output, smartd
+and the UPS send their own emails, the router pushes through its vendor app, and container updates send an HTML
+email each ([evidence/alert-sources.md](evidence/alert-sources.md)). In the last 30 days that was 61 messages,
+of which 41 were routine container updates.
+
+The cost showed on 3 November: the nightly backup failed and the email sat unread among the update mails for
+four days. Nothing was lost, but only by luck.
+
+<Columns>
+<div>
+
+**Goals**
+
+- One place on the phone where every alert lands.
+- Something that matters (a failed backup, a dying disk) can't drown in routine.
+- Routine notices wait until morning instead of waking anyone.
+
+</div>
+<div>
+
+**Not goals**
+
+- Metrics, dashboards or history beyond a week.
+- Alerting on the internet connection itself (the router's app keeps doing that).
+- Anything that needs a public endpoint.
+
+</div>
+</Columns>
+
+## Proposal
+
+```mermaid caption="Every source posts to relay on the home network; relay is the only thing that talks to ntfy."
+flowchart TB
+  subgraph server[Home server]
+    direction TB
+    backup[Nightly backup] & smart[Disk health] & ups[UPS monitor] & updates[Container updates] -->|webhook| relay
+    relay[relay: priority, dedup, quiet hours] <--> store[(state.db, 7 days)]
+  end
+  relay -->|push| ntfy[ntfy server] --> phone([Phone])
+```
+
+Each source gets a one-line hook that POSTs JSON: `source`, `title`, `body`, and an optional `key` that says
+"this is the same problem as before". Relay keeps a week of what it sent in SQLite. Three rules decide what
+happens to an alert:
+
+1. **Priority** comes from a table in relay's config: backup and disk failures are urgent, UPS events are
+   normal, container updates are low.
+2. **Repeats** with the same `key` inside six hours are counted, not re-sent; the next send says "and 4 more".
+3. **Quiet hours** (22:00 to 07:00) hold low and normal alerts and deliver them as one summary at 07:00. Urgent
+   ones always go through.
+
+```mermaid caption="A backup that fails twice in one night produces one urgent push, then a count."
+sequenceDiagram
+  participant B as Nightly backup
+  participant R as relay
+  participant N as ntfy
+  participant P as Phone
+  B->>R: POST failed (key=backup)
+  R->>R: urgent, first in 6 h
+  R->>N: push, priority urgent
+  N->>P: notification
+  B->>R: POST failed again (key=backup)
+  R->>R: repeat: count it, hold
+  Note over R: 07:00 summary says "backup failed 2 times"
+```
+
+## Options considered
+
+<Options
+  needs={["One place", "Repeats dropped", "Quiet hours", "Little to run"]}
+  options={[
+    {
+      name: "Email, filtered better",
+      note: "Mail rules per sender; nothing new to run.",
+      fit: {
+        "One place": "partly",
+        "Repeats dropped": "no",
+        "Quiet hours": "partly",
+        "Little to run": "yes",
+      },
+    },
+    {
+      name: "Each job pushes to ntfy",
+      note: "A curl in every hook; ntfy priorities.",
+      fit: { "One place": "yes", "Repeats dropped": "no", "Quiet hours": "no", "Little to run": "yes" },
+    },
+    {
+      name: "Alertmanager",
+      note: "Grouping and silences built in; a YAML routing tree to learn.",
+      fit: { "One place": "yes", "Repeats dropped": "yes", "Quiet hours": "yes", "Little to run": "partly" },
+    },
+    {
+      name: "relay in front of ntfy",
+      note: "Our own rules in ~300 lines; one more container.",
+      chosen: true,
+      fit: { "One place": "yes", "Repeats dropped": "yes", "Quiet hours": "yes", "Little to run": "partly" },
+    },
+  ]}
+/>
+
+Alertmanager and relay both meet every need. Alertmanager is the safer choice if more sources arrive that
+already speak Prometheus; none of today's do, and its routing tree is more to hold in your head than three
+rules in one file. Relay is small enough to rewrite if it turns out wrong.
+
+## Risks
+
+| Risk                                            | How we would notice                                          | What we do                                                 |
+| ----------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------- |
+| relay is down, so nothing arrives               | ntfy's scheduled "relay alive" message at 07:00 stops coming | relay restarts with the server; the hooks also log locally |
+| A real problem is marked low and held overnight | the 07:00 summary shows it                                   | move that source to normal in the priority table           |
+| Too many urgent pushes, and they get ignored    | more than one urgent a week                                  | review the table; urgent is for data at risk               |
+
+## Plan
+
+- [ ] Write relay with the three rules and a test for each (an evening).
+- [ ] Point the backup hook at it first; keep the cron email for two weeks as a fallback.
+- [ ] Move disk health and the UPS, then container updates.
+- [ ] Turn off the email alerts once two weeks pass without a missed one.

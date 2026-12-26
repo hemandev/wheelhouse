@@ -1,0 +1,45 @@
+# Settings for this ops repo. Never put a secret here: the loader refuses anything token-shaped.
+# Your own overrides go in config.local.yaml (gitignored), layered on top key by key.
+# Reference: docs/reference/config.md.
+
+privacy:
+  # Terms that must never appear in records (people, customers, private projects). Case-insensitive.
+  never_mention: []
+  # Email addresses outside these domains are held back from records (always on in team mode).
+  internal_domains: []
+
+records:
+  # An open record with no session for this many days is quiet: one line in the brief, and `wh record tidy`.
+  dormant_after_days: 14
+
+# Improvement signals: what went wrong or was corrected while working, for the improve skill.
+# sink: records (records/signals/, committed by autosave) or local (.cache/signals/, never committed).
+signals:
+  enabled: true
+  sink: records
+  flush_every_hours: 6
+
+ui:
+  # How often wh ui refreshes git state, in seconds.
+  refresh_seconds: 3
+  # Your editor (ui.editor, ui.editor_mode) is yours alone: set it in config.local.yaml.
+
+# The static site of shared records and reports (wh site build|serve|setup; docs/reference/site.md).
+# host: none (preview locally with `wh site serve`), github-pages, or static (build a folder, host it anywhere).
+site:
+  host: none
+  # title: defaults to this ops repo's name
+  # description: one line under the title
+  # repo_url: the ops repo on its code host, for "view source" links
+
+# Your own doctor checks: read-only commands, run by `wh doctor` with a 10-second limit.
+#
+# checks:
+#   - id: compose-valid
+#     run: docker compose -f ~/homeserver/compose.yml config -q
+#     fix: Run it yourself to see what is wrong with the compose file.
+#   - id: grafana-login
+#     run: gcx whoami
+#     fix: gcx login
+#     optional: true
+checks: []
